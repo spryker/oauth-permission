@@ -28,7 +28,7 @@ class CompanyRolePermissionStorage implements CompanyRolePermissionStorageInterf
     public function storePermissions(CompanyRoleTransfer $companyRoleTransfer): void
     {
         $data = [];
-        foreach ($companyRoleTransfer->getCompanyUserCollection()->getCompanyUsers() as $companyUserTransfer) {
+        foreach ($companyRoleTransfer->getCompanyUserCollectionOrFail()->getCompanyUsers() as $companyUserTransfer) {
             $data = $this->storeByCompanyUser($companyUserTransfer, $data);
         }
 
@@ -48,15 +48,18 @@ class CompanyRolePermissionStorage implements CompanyRolePermissionStorageInterf
     }
 
     /**
-     * @param \Generated\Shared\Transfer\CompanyUserTransfer $companyUserTransfer
-     * @param array<string, string> $data
+     * @param array<string, string|null> $data
      *
-     * @return array<string, string>
+     * @return array<string, string|null>
      */
     protected function storeByCompanyUser(CompanyUserTransfer $companyUserTransfer, array $data): array
     {
+        if (!$companyUserTransfer->getUuid()) {
+            return $data;
+        }
+
         $permissionCollectionTransfer = $this->permissionFacade->getPermissionsByIdentifier((string)$companyUserTransfer->getIdCompanyUser());
-        $oauthPermissionStorageKeyTransfer = (new OauthPermissionStorageKeyTransfer())->setIdCompanyUser((string)$companyUserTransfer->getIdCompanyUser());
+        $oauthPermissionStorageKeyTransfer = (new OauthPermissionStorageKeyTransfer())->setUuidCompanyUser($companyUserTransfer->getUuid());
         $key = $this->keyBuilder->generateKey($oauthPermissionStorageKeyTransfer);
         $data[$key] = $this->utilEncodingService->encodeJson($permissionCollectionTransfer->toArray());
 

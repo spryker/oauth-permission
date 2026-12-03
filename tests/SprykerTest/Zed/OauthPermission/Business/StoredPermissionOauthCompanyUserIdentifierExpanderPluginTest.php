@@ -36,6 +36,10 @@ class StoredPermissionOauthCompanyUserIdentifierExpanderPluginTest extends Unit
      */
     protected const PERMISSION_PLUGIN_KEY = 'TestStoredPermissionPlugin';
 
+    protected const string OTHER_PERMISSION_PLUGIN_KEY = 'TestOtherStoredPermissionPlugin';
+
+    protected const string UUID_SUFFIX_AFTER_LEADING_DIGITS = 'fa3b2c-1d4e-4f5a-8b6c-7d8e9f0a1b2c';
+
     /**
      * @var \SprykerTest\Zed\OauthPermission\OauthPermissionBusinessTester
      */
@@ -51,7 +55,7 @@ class StoredPermissionOauthCompanyUserIdentifierExpanderPluginTest extends Unit
         // Arrange
         $this->tester->preparePermissionStorageDependency(new PermissionStoragePlugin());
         $this->tester->setDependency(OauthPermissionDependencyProvider::CLIENT_STORAGE_REDIS, $this->createStorageRedisClientSpy(), OauthPermissionBusinessFactory::class);
-        $companyUserTransfer = $this->tester->haveCompanyUserWithPermissions($this->createPermissionPluginMock());
+        $companyUserTransfer = $this->tester->haveCompanyUserWithPermissions($this->createPermissionPluginMock(static::PERMISSION_PLUGIN_KEY));
 
         // Act
         $this->createPlugin()->expandCompanyUserIdentifier($this->createCompanyUserIdentifierTransfer($companyUserTransfer), $companyUserTransfer);
@@ -60,6 +64,43 @@ class StoredPermissionOauthCompanyUserIdentifierExpanderPluginTest extends Unit
         $storageKey = $this->generateStorageKey($companyUserTransfer->getUuidOrFail());
         $this->assertArrayHasKey($storageKey, $this->storedValues);
         $this->assertSame([static::PERMISSION_PLUGIN_KEY], array_column(json_decode($this->storedValues[$storageKey], true)['permissions'], 'key'));
+    }
+
+    public function testExpandCompanyUserIdentifierDoesNotStorePermissionsOfCompanyUserWhoseIdIsTheLeadingDigitsOfTheUuid(): void
+    {
+        // Arrange
+        $this->tester->preparePermissionStorageDependency(new PermissionStoragePlugin());
+        $this->tester->setDependency(OauthPermissionDependencyProvider::CLIENT_STORAGE_REDIS, $this->createStorageRedisClientSpy(), OauthPermissionBusinessFactory::class);
+        $companyUserTransfer = $this->haveCompanyUserWithUuidStartingWithIdOfOtherCompanyUser();
+
+        // Act
+        $this->createPlugin()->expandCompanyUserIdentifier($this->createCompanyUserIdentifierTransfer($companyUserTransfer), $companyUserTransfer);
+
+        // Assert
+        $storageKey = $this->generateStorageKey($companyUserTransfer->getUuidOrFail());
+        $this->assertSame([static::PERMISSION_PLUGIN_KEY], array_column(json_decode($this->storedValues[$storageKey], true)['permissions'], 'key'));
+    }
+
+    public function testExpandCompanyUserIdentifierDoesNotStorePermissionsOfCompanyUserWithoutId(): void
+    {
+        // Arrange
+        $this->tester->preparePermissionStorageDependency(new PermissionStoragePlugin());
+        $this->tester->setDependency(OauthPermissionDependencyProvider::CLIENT_STORAGE_REDIS, $this->createStorageRedisClientSpy(), OauthPermissionBusinessFactory::class);
+        $companyUserTransfer = $this->tester->haveCompanyUserWithPermissions($this->createPermissionPluginMock(static::PERMISSION_PLUGIN_KEY));
+
+        // Act
+        $this->createPlugin()->expandCompanyUserIdentifier($this->createCompanyUserIdentifierTransfer($companyUserTransfer), $companyUserTransfer->setIdCompanyUser(null));
+
+        // Assert
+        $this->assertSame([], $this->storedValues);
+    }
+
+    protected function haveCompanyUserWithUuidStartingWithIdOfOtherCompanyUser(): CompanyUserTransfer
+    {
+        $otherCompanyUserTransfer = $this->tester->haveCompanyUserWithPermissions($this->createPermissionPluginMock(static::OTHER_PERMISSION_PLUGIN_KEY));
+        $companyUserTransfer = $this->tester->haveCompanyUserWithPermissions($this->createPermissionPluginMock(static::PERMISSION_PLUGIN_KEY));
+
+        return $companyUserTransfer->setUuid(sprintf('%d%s', $otherCompanyUserTransfer->getIdCompanyUserOrFail(), static::UUID_SUFFIX_AFTER_LEADING_DIGITS));
     }
 
     protected function createPlugin(): StoredPermissionOauthCompanyUserIdentifierExpanderPlugin
@@ -81,7 +122,7 @@ class StoredPermissionOauthCompanyUserIdentifierExpanderPluginTest extends Unit
     protected function generateStorageKey(string $companyUserUuid): string
     {
         return (new OauthPermissionKeyBuilder())->generateKey(
-            (new OauthPermissionStorageKeyTransfer())->setIdCompanyUser($companyUserUuid),
+            (new OauthPermissionStorageKeyTransfer())->setUuidCompanyUser($companyUserUuid),
         );
     }
 
@@ -98,10 +139,10 @@ class StoredPermissionOauthCompanyUserIdentifierExpanderPluginTest extends Unit
         return $storageRedisClientMock;
     }
 
-    protected function createPermissionPluginMock(): PermissionPluginInterface
+    protected function createPermissionPluginMock(string $permissionPluginKey): PermissionPluginInterface
     {
         $permissionPluginMock = $this->createMock(PermissionPluginInterface::class);
-        $permissionPluginMock->method('getKey')->willReturn(static::PERMISSION_PLUGIN_KEY);
+        $permissionPluginMock->method('getKey')->willReturn($permissionPluginKey);
 
         return $permissionPluginMock;
     }

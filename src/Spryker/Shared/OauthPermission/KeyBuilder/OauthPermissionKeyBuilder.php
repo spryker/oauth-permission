@@ -23,12 +23,12 @@ class OauthPermissionKeyBuilder implements OauthPermissionKeyBuilderInterface
 
     public function generateKey(OauthPermissionStorageKeyTransfer $oauthPermissionStorageKeyTransfer): string
     {
-        $oauthPermissionStorageKeyTransfer->requireIdCompanyUser();
+        $oauthPermissionStorageKeyTransfer->requireUuidCompanyUser();
 
         return sprintf(
             static::KEY_PATTERN,
             static::KEY_PREFIX,
-            $oauthPermissionStorageKeyTransfer->getIdCompanyUser(),
+            $oauthPermissionStorageKeyTransfer->getUuidCompanyUser(),
         );
     }
 }

@@ -54,7 +54,7 @@ class CustomerIdentifierPermissionsStorage implements CustomerIdentifierPermissi
     protected function generateKey(CustomerIdentifierTransfer $customerIdentifierTransfer): string
     {
         $oauthPermissionStorageKeyTransfer = (new OauthPermissionStorageKeyTransfer())
-            ->setIdCompanyUser($customerIdentifierTransfer->getIdCompanyUser());
+            ->setUuidCompanyUser($customerIdentifierTransfer->getIdCompanyUser());
 
         return $this->keyBuilder->generateKey($oauthPermissionStorageKeyTransfer);
     }

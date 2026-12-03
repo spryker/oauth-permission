@@ -7,7 +7,7 @@
     </transfer>
 
     <transfer name="CompanyUserIdentifier">
-        <property name="idCompanyUser" type="string"/>
+        <property name="idCompanyUser" type="string" deprecated="Use uuidCompanyUser instead."/>
         <property name="permissions" type="PermissionCollection" deprecated="true"/>
     </transfer>
 
@@ -37,7 +37,8 @@
     </transfer>
 
     <transfer name="OauthPermissionStorageKey" strict="true">
-        <property name="idCompanyUser" type="string"/>
+        <property name="idCompanyUser" type="string" deprecated="Use uuidCompanyUser instead."/>
+        <property name="uuidCompanyUser" type="string"/>
     </transfer>
 
     <transfer name="CompanyRole">

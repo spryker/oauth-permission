@@ -90,7 +90,7 @@ class StoragePermissionReader implements PermissionReaderInterface
         }
 
         $oauthPermissionStorageKeyTransfer = (new OauthPermissionStorageKeyTransfer())
-            ->setIdCompanyUser($customerIdentifierTransfer->getIdCompanyUser());
+            ->setUuidCompanyUser($customerIdentifierTransfer->getIdCompanyUser());
 
         return $this->permissionKeyBuilder->generateKey($oauthPermissionStorageKeyTransfer);
     }

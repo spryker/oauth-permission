@@ -32,12 +32,12 @@ class CompanyUserPermissionsStorage implements CompanyUserPermissionsStorageInte
         CompanyUserIdentifierTransfer $companyUserIdentifierTransfer,
         CompanyUserTransfer $companyUserTransfer
     ): CompanyUserIdentifierTransfer {
-        $permissionCollectionTransfer = $this->findCompanyUserPermissions($companyUserIdentifierTransfer, $companyUserTransfer);
+        $permissionCollectionTransfer = $this->findCompanyUserPermissions($companyUserTransfer);
         if ($permissionCollectionTransfer === null) {
             return $companyUserIdentifierTransfer;
         }
 
-        $key = $this->generateKey($companyUserIdentifierTransfer);
+        $key = $this->generateKey($companyUserTransfer);
         $this->storageRedisClient->set(
             $key,
             $this->utilEncodingService->encodeJson($permissionCollectionTransfer->toArray()),
@@ -47,11 +47,9 @@ class CompanyUserPermissionsStorage implements CompanyUserPermissionsStorageInte
         return $companyUserIdentifierTransfer;
     }
 
-    protected function findCompanyUserPermissions(
-        CompanyUserIdentifierTransfer $companyUserIdentifierTransfer,
-        CompanyUserTransfer $companyUserTransfer
-    ): ?PermissionCollectionTransfer {
-        if (!$companyUserIdentifierTransfer->getIdCompanyUser() || !$companyUserTransfer->getIdCompanyUser()) {
+    protected function findCompanyUserPermissions(CompanyUserTransfer $companyUserTransfer): ?PermissionCollectionTransfer
+    {
+        if (!$companyUserTransfer->getUuid() || !$companyUserTransfer->getIdCompanyUser()) {
             return null;
         }
 
@@ -60,10 +58,10 @@ class CompanyUserPermissionsStorage implements CompanyUserPermissionsStorageInte
             ->getPermissionsByIdentifier((string)$companyUserTransfer->getIdCompanyUser());
     }
 
-    protected function generateKey(CompanyUserIdentifierTransfer $companyUserIdentifierTransfer): string
+    protected function generateKey(CompanyUserTransfer $companyUserTransfer): string
     {
         $oauthPermissionStorageKeyTransfer = (new OauthPermissionStorageKeyTransfer())
-            ->setIdCompanyUser($companyUserIdentifierTransfer->getIdCompanyUser());
+            ->setUuidCompanyUser($companyUserTransfer->getUuid());
 
         return $this->keyBuilder->generateKey($oauthPermissionStorageKeyTransfer);
     }
